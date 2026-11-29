@@ -8,11 +8,12 @@
 
 ## 👩‍💻 Created by
 
-**Darsha**
+**Darshana**
 
 ## 🔗 Live Demo
 
-[Open the ShopSense AI demo](https://claude.ai/artifact/5iYS7ycWmDu1mtkmFPzJaT)
+[Open the ShopSense AI demo]
+https://darshana-projects.github.io/shopsense-AI/
 
 The demo link above points to the Claude Artifact preview. A GitHub Pages deployment can be added here after it is enabled for this repository.
 
