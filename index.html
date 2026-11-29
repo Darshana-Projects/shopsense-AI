@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ShopSense AI | Smarter shopping</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  #loading { display:flex; align-items:center; justify-content:center; height:100vh; color:#312e81; font-weight:600; }
+</style>
+</head>
+<body class="bg-slate-50">
+<div id="root"><div id="loading">Loading ShopSense AI…</div></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* ---------- Inline icons (Lucide paths) ---------- */
+const ICONS = {
+  search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+  cart: <><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></>,
+  heart: <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>,
+  sparkles: <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>,
+  menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
+  x: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+  send: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
+  phone: <><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></>,
+  shirt: <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>,
+  home: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>,
+  dumbbell: <><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></>,
+  headphones: <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>,
+  watch: <><circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.64h2.72a2 2 0 0 0 2-1.64l.8-4"/></>,
+  sparkle: <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>,
+  gamepad: <><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></>,
+};
+function Icon({ name, size = 24, className = "" }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={className} aria-hidden="true">{ICONS[name]}</svg>
+  );
+}
+
+/* ---------- Demo data (sample only) ---------- */
+const CATEGORIES = [
+  { name: "Mobiles", icon: "phone", tint: "bg-indigo-100 text-indigo-700" },
+  { name: "Fashion", icon: "shirt", tint: "bg-rose-100 text-rose-700" },
+  { name: "Home", icon: "home", tint: "bg-amber-100 text-amber-700" },
+  { name: "Fitness", icon: "dumbbell", tint: "bg-emerald-100 text-emerald-700" },
+  { name: "Audio", icon: "headphones", tint: "bg-sky-100 text-sky-700" },
+  { name: "Watches", icon: "watch", tint: "bg-violet-100 text-violet-700" },
+  { name: "Beauty", icon: "sparkle", tint: "bg-pink-100 text-pink-700" },
+  { name: "Gaming", icon: "gamepad", tint: "bg-orange-100 text-orange-700" },
+];
+
+const PRODUCTS = [
+  { id: 1, name: "Aura Wireless Earbuds", category: "Audio", price: 2499, old: 3999, rating: 4.6, reviews: 1284, emoji: "🎧", bg: "from-sky-200 to-indigo-300" },
+  { id: 2, name: "Nova 5G Smartphone, 128 GB", category: "Mobiles", price: 18999, old: 22999, rating: 4.4, reviews: 842, emoji: "📱", bg: "from-violet-200 to-fuchsia-300" },
+  { id: 3, name: "Linen Everyday Overshirt", category: "Fashion", price: 1299, old: 1899, rating: 4.3, reviews: 436, emoji: "👕", bg: "from-rose-200 to-orange-200" },
+  { id: 4, name: "Pulse Smartwatch Series 3", category: "Watches", price: 3999, old: 5499, rating: 4.5, reviews: 977, emoji: "⌚", bg: "from-emerald-200 to-teal-300" },
+  { id: 5, name: "Ceramic Pour-Over Set", category: "Home", price: 1799, old: 2299, rating: 4.7, reviews: 215, emoji: "☕", bg: "from-amber-200 to-yellow-300" },
+  { id: 6, name: "Grip Pro Yoga Mat", category: "Fitness", price: 999, old: 1499, rating: 4.2, reviews: 603, emoji: "🧘", bg: "from-lime-200 to-emerald-300" },
+  { id: 7, name: "Glow Serum, 30 ml", category: "Beauty", price: 749, old: 999, rating: 4.5, reviews: 1520, emoji: "🧴", bg: "from-pink-200 to-rose-300" },
+  { id: 8, name: "Turbo Game Controller", category: "Gaming", price: 2199, old: 2999, rating: 4.4, reviews: 389, emoji: "🎮", bg: "from-orange-200 to-red-300" },
+];
+
+const inr = (n) => "₹" + n.toLocaleString("en-IN");
+
+/* ---------- Reusable components ---------- */
+function IconButton({ label, count, onClick, children }) {
+  return (
+    <button onClick={onClick} aria-label={label}
+      className="relative p-2.5 rounded-full text-indigo-950 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+      {children}
+      {count > 0 && (
+        <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-indigo-950 text-[11px] font-bold flex items-center justify-center">{count}</span>
+      )}
+    </button>
+  );
+}
+
+function Logo() {
+  return (
+    <a href="#" className="flex items-center gap-2 shrink-0" aria-label="ShopSense AI home">
+      <span className="w-9 h-9 rounded-xl bg-indigo-950 text-amber-400 flex items-center justify-center"><Icon name="sparkles" size={18} /></span>
+      <span className="text-xl font-extrabold tracking-tight text-indigo-950">ShopSense <span className="text-indigo-600">AI</span></span>
+    </a>
+  );
+}
+
+function SearchBar({ value, onChange, className = "" }) {
+  return (
+    <div className={`relative ${className}`}>
+      <Icon name="search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} type="search"
+        placeholder="Search for products, brands and more"
+        className="w-full h-11 pl-11 pr-4 rounded-full bg-slate-100 text-sm text-slate-900 placeholder-slate-500 border border-transparent focus:bg-white focus:border-indigo-600 focus:outline-none" />
+    </div>
+  );
+}
+
+function Navbar({ query, setQuery, cartCount, wishCount, onAssistant }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3 lg:gap-6">
+        <button className="lg:hidden p-2 -ml-2" aria-label="Menu" onClick={() => setOpen(!open)}>
+          <Icon name={open ? "x" : "menu"} size={22} />
+        </button>
+        <Logo />
+        <SearchBar value={query} onChange={setQuery} className="hidden md:block flex-1 max-w-2xl" />
+        <div className="flex items-center ml-auto gap-0.5">
+          <button onClick={onAssistant}
+            className="hidden sm:flex items-center gap-1.5 h-10 px-4 mr-2 rounded-full bg-indigo-950 text-white text-sm font-semibold hover:bg-indigo-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
+            <Icon name="sparkles" size={16} className="text-amber-400" /> Ask AI
+          </button>
+          <IconButton label="Wishlist" count={wishCount}><Icon name="heart" size={22} /></IconButton>
+          <IconButton label="Shopping cart" count={cartCount}><Icon name="cart" size={22} /></IconButton>
+          <div className="hidden lg:flex items-center gap-2 ml-3">
+            <button className="h-10 px-4 rounded-full text-sm font-semibold text-indigo-950 hover:bg-indigo-50">Log in</button>
+            <button className="h-10 px-5 rounded-full text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">Sign up</button>
+          </div>
+        </div>
+      </div>
+      <div className="md:hidden px-4 pb-3"><SearchBar value={query} onChange={setQuery} /></div>
+      {open && (
+        <nav className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 flex flex-col gap-1">
+          {CATEGORIES.map((c) => (
+            <a key={c.name} href="#categories" onClick={() => setOpen(false)} className="py-2 text-sm font-medium text-slate-700">{c.name}</a>
+          ))}
+          <div className="grid grid-cols-2 gap-2 pt-3">
+            <button className="h-11 rounded-full border border-slate-300 text-sm font-semibold">Log in</button>
+            <button className="h-11 rounded-full bg-indigo-600 text-white text-sm font-semibold">Sign up</button>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+function Hero({ onAssistant }) {
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+      <div className="rounded-3xl bg-indigo-950 text-white px-6 sm:px-12 py-10 sm:py-16 grid md:grid-cols-2 gap-8 items-center overflow-hidden relative">
+        <div className="relative z-10">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">Tell us what you need. We’ll find the right one.</h1>
+          <p className="mt-4 text-indigo-200 max-w-md">Compare products, set a budget and get honest picks from your personal AI shopping assistant.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <button onClick={onAssistant} className="h-12 px-6 rounded-full bg-amber-400 text-indigo-950 font-bold hover:bg-amber-300 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <Icon name="sparkles" size={18} /> Ask the AI assistant
+            </button>
+            <a href="#featured" className="h-12 px-6 rounded-full border border-indigo-400 text-white font-semibold hover:bg-indigo-900 flex items-center">Browse featured</a>
+          </div>
+        </div>
+        <div className="hidden md:grid grid-cols-3 gap-3 relative z-10">
+          {PRODUCTS.slice(0, 6).map((p, i) => (
+            <div key={p.id} className={`aspect-square rounded-2xl bg-gradient-to-br ${p.bg} flex items-center justify-center text-5xl ${i % 2 ? "translate-y-4" : ""}`}>{p.emoji}</div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SectionHeading({ title, sub }) {
+  return (
+    <div className="mb-5">
+      <h2 className="text-xl sm:text-2xl font-bold text-indigo-950 tracking-tight">{title}</h2>
+      {sub && <p className="text-sm text-slate-500 mt-1">{sub}</p>}
+    </div>
+  );
+}
+
+function CategoryGrid({ active, setActive }) {
+  return (
+    <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 pt-12">
+      <SectionHeading title="Shop by category" />
+      <div className="grid grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
+        {CATEGORIES.map(({ name, icon, tint }) => {
+          const on = active === name;
+          return (
+            <button key={name} onClick={() => setActive(on ? null : name)} aria-pressed={on}
+              className={`flex flex-col items-center gap-2 p-3 rounded-2xl border text-xs sm:text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${on ? "border-indigo-600 bg-indigo-50" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+              <span className={`w-11 h-11 rounded-full flex items-center justify-center ${tint}`}><Icon name={icon} size={20} /></span>
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ProductCard({ product, wished, onWish, onAdd }) {
+  const off = Math.round((1 - product.price / product.old) * 100);
+  return (
+    <article className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div className={`relative aspect-square bg-gradient-to-br ${product.bg} flex items-center justify-center text-6xl sm:text-7xl`}>
+        <span role="img" aria-label={product.name}>{product.emoji}</span>
+        <span className="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-white text-xs font-bold text-emerald-700">{off}% off</span>
+        <button onClick={() => onWish(product.id)} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={wished}
+          className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+          <Icon name="heart" size={18} className={wished ? "fill-rose-500 text-rose-500" : "text-slate-600"} />
+        </button>
+      </div>
+      <div className="p-3 sm:p-4 flex flex-col flex-1">
+        <p className="text-xs text-slate-500">{product.category}</p>
+        <h3 className="mt-0.5 text-sm font-semibold text-slate-900 line-clamp-2 min-h-[2.5rem]">{product.name}</h3>
+        <div className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+          <Icon name="star" size={14} className="fill-amber-400 text-amber-400" />
+          <span className="font-semibold">{product.rating}</span>
+          <span className="text-slate-400">({product.reviews.toLocaleString("en-IN")})</span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="text-lg font-bold text-indigo-950">{inr(product.price)}</span>
+          <span className="text-xs text-slate-400 line-through">{inr(product.old)}</span>
+        </div>
+        <button onClick={() => onAdd(product.id)}
+          className="mt-3 h-10 rounded-full bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
+          <Icon name="cart" size={16} /> Add to cart
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function FeaturedProducts({ products, wishlist, onWish, onAdd, active, query }) {
+  const title = query ? `Results for “${query}”` : active ? active : "Featured products";
+  return (
+    <section id="featured" className="max-w-7xl mx-auto px-4 sm:px-6 pt-12">
+      <SectionHeading title={title} sub="Demo products for preview only." />
+      {products.length === 0 ? (
+        <p className="py-16 text-center text-slate-500">No products match. Try a different search or category.</p>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          {products.map((p) => <ProductCard key={p.id} product={p} wished={wishlist.includes(p.id)} onWish={onWish} onAdd={onAdd} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const SUGGESTIONS = ["Earbuds under ₹3,000", "Gift ideas for a runner", "Compare smartwatches"];
+
+function AssistantPanel({ open, onClose }) {
+  const [msgs, setMsgs] = useState([{ from: "ai", text: "Hi, I’m your ShopSense assistant. Tell me what you’re looking for and your budget." }]);
+  const [text, setText] = useState("");
+  const send = (t) => {
+    if (!t.trim()) return;
+    setMsgs((m) => [...m, { from: "me", text: t }, { from: "ai", text: "This is a demo preview. Soon I’ll compare real products and suggest the best fit for you." }]);
+    setText("");
+  };
+  if (!open) return null;
+  return (
+    <div className="fixed z-40 inset-x-0 bottom-0 sm:inset-auto sm:bottom-24 sm:right-6 sm:w-96 bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[80vh]">
+      <div className="flex items-center justify-between px-5 py-4 bg-indigo-950 text-white rounded-t-3xl">
+        <span className="flex items-center gap-2 font-semibold"><Icon name="sparkles" size={18} className="text-amber-400" /> AI Shopping Assistant</span>
+        <button onClick={onClose} aria-label="Close assistant" className="p-1 rounded-full hover:bg-indigo-900"><Icon name="x" size={20} /></button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[200px]">
+        {msgs.map((m, i) => (
+          <div key={i} className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm ${m.from === "me" ? "ml-auto bg-indigo-600 text-white" : "bg-slate-100 text-slate-800"}`}>{m.text}</div>
+        ))}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {SUGGESTIONS.map((s) => (
+            <button key={s} onClick={() => send(s)} className="px-3 py-1.5 rounded-full border border-slate-300 text-xs text-slate-700 hover:bg-slate-50">{s}</button>
+          ))}
+        </div>
+      </div>
+      <div className="p-3 border-t border-slate-200 flex gap-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(text)}
+          placeholder="Ask anything about products"
+          className="flex-1 h-11 px-4 rounded-full bg-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+        <button onClick={() => send(text)} aria-label="Send" className="w-11 h-11 rounded-full bg-indigo-600 text-white flex items-center justify-center"><Icon name="send" size={18} /></button>
+      </div>
+    </div>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="mt-16 bg-indigo-950 text-indigo-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col sm:flex-row justify-between gap-6 text-sm">
+        <div>
+          <p className="text-white font-bold text-lg">ShopSense AI</p>
+          <p className="mt-2 max-w-xs">Smarter shopping, guided by AI. Demo storefront, no real payments.</p>
+        </div>
+        <div className="flex gap-10">
+          <ul className="space-y-2"><li>About</li><li>Help centre</li><li>Sell with us</li></ul>
+          <ul className="space-y-2"><li>Returns</li><li>Privacy</li><li>Terms</li></ul>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* ---------- Page ---------- */
+function ShopSenseAI() {
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(null);
+  const [wishlist, setWishlist] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [assistant, setAssistant] = useState(false);
+
+  const visible = useMemo(() => PRODUCTS.filter((p) =>
+    (!active || p.category === active) &&
+    (!query || (p.name + p.category).toLowerCase().includes(query.toLowerCase()))), [query, active]);
+
+  const toggleWish = (id) => setWishlist((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
+  const addToCart = (id) => setCart((c) => [...c, id]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navbar query={query} setQuery={setQuery} cartCount={cart.length} wishCount={wishlist.length} onAssistant={() => setAssistant(true)} />
+      <main>
+        <Hero onAssistant={() => setAssistant(true)} />
+        <CategoryGrid active={active} setActive={setActive} />
+        <FeaturedProducts products={visible} wishlist={wishlist} onWish={toggleWish} onAdd={addToCart} active={active} query={query} />
+      </main>
+      <Footer />
+      <button onClick={() => setAssistant(!assistant)} aria-label="Open AI shopping assistant"
+        className="fixed bottom-5 right-5 z-40 h-14 px-5 rounded-full bg-amber-400 text-indigo-950 font-bold shadow-lg flex items-center gap-2 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-950">
+        <Icon name="sparkles" size={20} /> <span className="hidden sm:inline">Ask AI</span>
+      </button>
+      <AssistantPanel open={assistant} onClose={() => setAssistant(false)} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<ShopSenseAI />);
+</script>
+</body>
+</html>
