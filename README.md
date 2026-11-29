@@ -40,7 +40,6 @@ https://darshana-projects.github.io/shopsense-AI/
 - HTML5
 - React 18
 - JavaScript (JSX, transpiled in the browser with Babel Standalone)
-- HTM-style React component approach is not used in this version; components are written in JSX.
 - Tailwind CSS 3.4.17 (loaded from CDN)
 - React DOM 18
 - CDN-hosted libraries
